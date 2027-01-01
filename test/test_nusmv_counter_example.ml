@@ -171,3 +171,55 @@ let%expect_test "example NuSMV failure trace" =
     9806f319ff55a34b323dd0c3f7799074
     |}]
 ;;
+
+let parse_counterexample_output output =
+  Nusmv.Output_parser.parse (String.split_lines output)
+;;
+
+let ltl_counterexample_with_loop_before ~state_index =
+  let states =
+    [ "  -> State: 1.1 <-\n    x = 0ud2_0"
+    ; "  -> State: 1.2 <-\n    x = 0ud2_1"
+    ; "  -> State: 1.3 <-\n    x = 0ud2_0"
+    ]
+  in
+  let states =
+    List.mapi states ~f:(fun i state ->
+      if i = state_index then "  -- Loop starts here\n" ^ state else state)
+  in
+  String.concat
+    ~sep:"\n"
+    ([ "-- specification  F bool(x)  is false"
+     ; "-- as demonstrated by the following execution sequence"
+     ; "Trace Description: LTL Counterexample "
+     ; "Trace Type: Counterexample "
+     ]
+     @ states)
+;;
+
+let%expect_test "parse LTL counterexample with loop marker before first state" =
+  let proofs =
+    parse_counterexample_output (ltl_counterexample_with_loop_before ~state_index:0)
+  in
+  Stdio.print_s [%message (proofs : Nusmv.Proof_result.t list)];
+  [%expect
+    {| (proofs ((Exists_counter_example ((states (((x 00)) ((x 01)) ((x 00)))))))) |}]
+;;
+
+let%expect_test "parse LTL counterexample with loop marker before second state" =
+  let proofs =
+    parse_counterexample_output (ltl_counterexample_with_loop_before ~state_index:1)
+  in
+  Stdio.print_s [%message (proofs : Nusmv.Proof_result.t list)];
+  [%expect
+    {| (proofs ((Exists_counter_example ((states (((x 00)) ((x 01)) ((x 00)))))))) |}]
+;;
+
+let%expect_test "parse LTL counterexample with loop marker before third state" =
+  let proofs =
+    parse_counterexample_output (ltl_counterexample_with_loop_before ~state_index:2)
+  in
+  Stdio.print_s [%message (proofs : Nusmv.Proof_result.t list)];
+  [%expect
+    {| (proofs ((Exists_counter_example ((states (((x 00)) ((x 01)) ((x 00)))))))) |}]
+;;

@@ -376,13 +376,15 @@ module Output_parser = struct
 
   let parse_counterexample lines =
     match lines with
-    | hd :: tl ->
+    | [] -> raise_s [%message "Unexpected end of input" (lines : string list)]
+    | _ :: _ ->
+      (* NuSMV may emit this marker before any state, not only the first. *)
       let lines =
-        if String.is_prefix hd ~prefix:"  -- Loop starts here" then tl else hd :: tl
+        List.filter lines ~f:(fun line ->
+          not (String.is_prefix line ~prefix:"  -- Loop starts here"))
       in
       let states = parse_states ~acc:[] lines in
       Counter_example_trace.of_states states
-    | _ -> raise_s [%message "Unexpected end of input" (lines : string list)]
   ;;
 
   let parse_one_proof lines =
